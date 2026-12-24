@@ -13,10 +13,14 @@ import {
   Bell,
   Menu,
   LogOut,
+  DatabaseBackup,
+  Loader2,
   X,
 } from "lucide-react";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth";
+import { downloadBackup } from "@/lib/backup";
 
 const navItems = [
   { to: "/", label: "Ana Sayfa", icon: LayoutDashboard },
@@ -34,6 +38,7 @@ export function AppLayout({ children, title }: { children: ReactNode; title?: st
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [open, setOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [isBackingUp, setIsBackingUp] = useState(false);
   const { logout, username } = useAuth();
 
   useEffect(() => {
@@ -50,6 +55,25 @@ export function AppLayout({ children, title }: { children: ReactNode; title?: st
       setIsLoggingOut(false);
     }
   };
+
+  const handleBackup = async () => {
+    setIsBackingUp(true);
+    try {
+      const fileName = await downloadBackup();
+      toast.success("Yedek indirildi", {
+        description: `${fileName} müşteri ve ödeme bilgileri içerir, güvenli bir yerde saklayın.`,
+      });
+    } catch (error) {
+      toast.error("Yedek alınamadı", {
+        description: error instanceof Error ? error.message : undefined,
+      });
+    } finally {
+      setIsBackingUp(false);
+    }
+  };
+
+  const BackupIcon = isBackingUp ? Loader2 : DatabaseBackup;
+  const backupLabel = isBackingUp ? "Yedekleniyor…" : "Yedek Al";
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-background">
@@ -83,6 +107,16 @@ export function AppLayout({ children, title }: { children: ReactNode; title?: st
             >
               ÇO
             </div>
+            <button
+              type="button"
+              onClick={handleBackup}
+              disabled={isBackingUp}
+              title="Veritabanının yedeğini indir"
+              className="hidden h-9 items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-3 text-sm text-white/80 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-50 sm:flex"
+            >
+              <BackupIcon className={cn("h-4 w-4", isBackingUp && "animate-spin")} />
+              {backupLabel}
+            </button>
             <button
               type="button"
               onClick={handleLogout}
@@ -147,6 +181,15 @@ export function AppLayout({ children, title }: { children: ReactNode; title?: st
                 </Link>
               );
             })}
+            <button
+              type="button"
+              onClick={handleBackup}
+              disabled={isBackingUp}
+              className="mt-2 flex w-full items-center gap-3 rounded-lg border border-white/10 px-3 py-2.5 text-sm font-medium text-white/75 hover:bg-white/5 hover:text-white disabled:opacity-50 sm:hidden"
+            >
+              <BackupIcon className={cn("h-4 w-4", isBackingUp && "animate-spin")} />
+              {backupLabel}
+            </button>
             <button
               type="button"
               onClick={handleLogout}
